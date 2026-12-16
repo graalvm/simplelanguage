@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
- Copyright (c) 2023, Oracle and/or its affiliates. All rights reserved.
+ Copyright (c) 2023, 2026, Oracle and/or its affiliates. All rights reserved.
  DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
 
  The Universal Permissive License (UPL), Version 1.0
@@ -66,6 +66,8 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.1.2</version>
         <configuration>
+           <!-- Keep Polyglot and the test-scoped Truffle runtime on the same classpath. -->
+           <useModulePath>false</useModulePath>
            <argLine>
                -Dtck.values=java-host,sl 
                -Dtck.language=sl

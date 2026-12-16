@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2022, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -133,7 +133,7 @@ public abstract class SLBaseParser extends SimpleLanguageBaseVisitor<Void> {
 
     // ------------------------------- locals handling --------------------------
 
-    private static class FindLocalsVisitor extends SimpleLanguageBaseVisitor<Void> {
+    private static final class FindLocalsVisitor extends SimpleLanguageBaseVisitor<Void> {
         boolean entered = false;
         List<Token> results = new ArrayList<>();
 

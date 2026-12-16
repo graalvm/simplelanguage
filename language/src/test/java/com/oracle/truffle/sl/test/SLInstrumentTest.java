@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2017, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2017, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -660,7 +660,7 @@ public class SLInstrumentTest extends AbstractSLTest {
         assertFalse(redoIO.beforePop);
     }
 
-    private static class RuntimeInterruptedException extends AbstractTruffleException {
+    private static final class RuntimeInterruptedException extends AbstractTruffleException {
         private static final long serialVersionUID = -4735601164894088571L;
     }
 
@@ -865,7 +865,7 @@ public class SLInstrumentTest extends AbstractSLTest {
                         "}\n";
         final Source source = Source.newBuilder("sl", code, "testing").build();
         SourceSection ss = DebuggerTester.getSourceImpl(source).createSection(24, 5);
-        Context context = Context.create();
+        Context context = newContextBuilder().build();
         NewReplacedInstrument replaced = context.getEngine().getInstruments().get("testNewNodeReplaced").lookup(NewReplacedInstrument.class);
         replaced.attachAt(ss);
 
@@ -994,7 +994,7 @@ public class SLInstrumentTest extends AbstractSLTest {
                         "  }\n" +
                         "}\n";
         final Source source = Source.newBuilder("sl", code, "testing").build();
-        Context context = Context.create();
+        Context context = newContextBuilder().build();
         IncreaseArgOnErrorInstrument incOnError = context.getEngine().getInstruments().get("testIncreaseArgumentOnError").lookup(IncreaseArgOnErrorInstrument.class);
         incOnError.attachOn("A bad error");
 

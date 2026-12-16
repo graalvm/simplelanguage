@@ -14,10 +14,20 @@ For instructions on how to get started please refer to [our website](http://www.
 
 # Building for a JVM
 
-Build the project with `mvn package`.
-To run simple language using a JDK from JAVA_HOME run `./sl`.
+Set `JAVA_HOME` to [GraalVM Community 25.6.5.1](https://github.com/graalvm/graalvm-ce-builds/releases/tag/graal-25.6.5.1)
+and use Maven 3.9 or later.
+
+```sh
+mvn package
+./sl language/tests/HelloWorld.sl
+```
+
+SimpleLanguage uses the bytecode interpreter by default. To run the same program
+with the AST interpreter, use `./sl --sl.UseBytecode=false language/tests/HelloWorld.sl`.
 
 # Building a Native Image
 
-Build the project with `mvn package -Pnative`.
-To run simple language natively run `./standalone/target/slnative`.
+```sh
+mvn package -Pnative
+./standalone/target/slnative language/tests/HelloWorld.sl
+```
