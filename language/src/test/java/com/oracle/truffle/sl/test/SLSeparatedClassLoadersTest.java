@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2019, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2019, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -45,6 +45,9 @@ import static org.junit.Assert.assertNotNull;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.security.ProtectionDomain;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import org.graalvm.polyglot.Engine;
@@ -82,6 +85,14 @@ public class SLSeparatedClassLoadersTest {
         URL nativeURL = Class.forName("org.graalvm.nativeimage.ImageInfo").getProtectionDomain().getCodeSource().getLocation();
         Assume.assumeNotNull(nativeURL);
 
+        // Optional NativeBridge distribution
+        URL nativeBridgeURL;
+        try {
+            nativeBridgeURL = Class.forName("org.graalvm.nativebridge.ForeignObject").getProtectionDomain().getCodeSource().getLocation();
+        } catch (ClassNotFoundException e) {
+            nativeBridgeURL = null;
+        }
+
         URL truffleURL = Truffle.class.getProtectionDomain().getCodeSource().getLocation();
         Assume.assumeNotNull(truffleURL);
 
@@ -89,8 +100,12 @@ public class SLSeparatedClassLoadersTest {
         Assume.assumeNotNull(slURL);
 
         ClassLoader parent = Engine.class.getClassLoader().getParent();
-
-        URLClassLoader sdkLoader = new URLClassLoader(new URL[]{collectionsURL, wordURL, nativeURL, polyglotURL}, parent);
+        List<URL> classpath = new ArrayList<>();
+        Collections.addAll(classpath, collectionsURL, wordURL, nativeURL, polyglotURL);
+        if (nativeBridgeURL != null) {
+            classpath.add(nativeBridgeURL);
+        }
+        URLClassLoader sdkLoader = new URLClassLoader(classpath.toArray(new URL[0]), parent);
         boolean sdkLoaderLoadsTruffleLanguage;
         try {
             Class.forName("com.oracle.truffle.api.TruffleLanguage", false, sdkLoader);
@@ -104,8 +119,10 @@ public class SLSeparatedClassLoadersTest {
         Thread.currentThread().setContextClassLoader(slLoader);
 
         Class<?> engineClass = sdkLoader.loadClass(Engine.class.getName());
-        Object engine = engineClass.getMethod("create").invoke(null);
-        assertNotNull("Engine has been created", engine);
+        Class<?> builderClass = sdkLoader.loadClass(Engine.Builder.class.getName());
+        Object builder = engineClass.getMethod("newBuilder").invoke(null);
+        builderClass.getMethod("useSystemProperties", boolean.class).invoke(builder, false);
+        Object engine = builderClass.getMethod("build").invoke(builder);
 
         Map<?, ?> languages = (Map<?, ?>) engineClass.getMethod("getLanguages").invoke(engine);
         Object lang = languages.get("sl");

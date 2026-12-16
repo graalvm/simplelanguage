@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2012, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2012, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -537,7 +537,7 @@ public class SLDebugTest extends AbstractSLTest {
                         "  return i; \n" +
                         "}\n");
 
-        final Context context = Context.create("sl");
+        final Context context = newContextBuilder("sl").build();
         Debugger debugger = context.getEngine().getInstruments().get("debugger").lookup(Debugger.class);
         Timer timer = new Timer();
         timer.schedule(new TimerTask() {
@@ -901,7 +901,7 @@ public class SLDebugTest extends AbstractSLTest {
                         "  return multiply.multiply(n, fac, n - 1);\n" +
                         "}\n");
 
-        Context context = Context.create("sl");
+        Context context = newContextBuilder("sl").build();
         context.eval(stackSource);
         Value fac = context.getBindings("sl").getMember("fac");
         Object multiply = new Multiply();

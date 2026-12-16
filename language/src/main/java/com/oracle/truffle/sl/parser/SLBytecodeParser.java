@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2022, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -39,6 +39,8 @@
  * SOFTWARE.
  */
 package com.oracle.truffle.sl.parser;
+
+import static com.oracle.truffle.sl.bytecode.SLBytecodeRootNodeGen.BYTECODE;
 
 import java.io.IOException;
 import java.math.BigInteger;
@@ -133,9 +135,10 @@ public final class SLBytecodeParser extends SLBaseParser {
             }
         } else {
             if (FORCE_MATERIALIZE_COMPLETE) {
-                nodes = SLBytecodeRootNodeGen.create(language, BytecodeConfig.COMPLETE, slParser);
+                nodes = BYTECODE.create(language, BytecodeConfig.COMPLETE, slParser);
             } else {
-                nodes = SLBytecodeRootNodeGen.create(language, BytecodeConfig.DEFAULT, slParser);
+                // TODO GR-73669: stop eagerly loading sources once instruments can request them
+                nodes = BYTECODE.create(language, BytecodeConfig.WITH_SOURCE, slParser);
             }
         }
 

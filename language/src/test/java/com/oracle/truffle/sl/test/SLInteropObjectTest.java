@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2017, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2017, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -100,7 +100,7 @@ public class SLInteropObjectTest extends AbstractSLTest {
         Assert.assertEquals(20, ret.asLong());
     }
 
-    private static class TestType implements ProxyInstantiable {
+    private static final class TestType implements ProxyInstantiable {
 
         @Override
         public Object newInstance(Value... arguments) {
@@ -109,7 +109,7 @@ public class SLInteropObjectTest extends AbstractSLTest {
 
     }
 
-    private static class TestObject implements ProxyObject {
+    private static final class TestObject implements ProxyObject {
 
         private long value;
 

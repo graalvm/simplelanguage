@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2014, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2014, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -112,7 +112,7 @@ public abstract class SLStackTraceBuiltin extends SLBuiltinNode {
                         Object value = values[i];
                         if (value != null) {
                             str.appendStringUncached(SEPARATOR);
-                            str.appendStringUncached(slotName == null ? UNKNOWN : slotName);
+                            str.appendStringUncached(slotName);
                             str.appendStringUncached(EQUALS);
                             str.appendStringUncached(SLStrings.fromObject(value));
                         }

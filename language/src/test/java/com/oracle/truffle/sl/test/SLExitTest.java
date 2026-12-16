@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2020, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2020, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -68,7 +68,7 @@ public class SLExitTest extends AbstractSLTest {
     public void testExitWithShutdownHook() throws IOException {
         String message = "Hello world!";
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            try (Context context = Context.newBuilder().out(out).build()) {
+            try (Context context = newContextBuilder().out(out).build()) {
                 context.eval("sl", "function onShutdown() {\n" +
                                 "  println(\"" + message + "\");\n" +
                                 "}\n" +

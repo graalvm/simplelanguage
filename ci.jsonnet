@@ -15,27 +15,30 @@
 
   local graalvm = {
     downloads+: {
-      JAVA_HOME: { name: 'graalvm-community-java24', version: '24.2.0', platformspecific: true },
+      JAVA_HOME: { name: 'graalvm-community-java25', version: '25.6.5.1', platformspecific: true },
     },
   },
 
   local linux = {
     capabilities+: ['linux', 'amd64'],
     packages+: {
-      maven: '==3.3.9',
-      devtoolset: "==7",  # GCC 7.3.1, make 4.2.1, binutils 2.28, valgrind 3.13.0
+      maven: '==3.9.10',
+      devtoolset: '==12',
     },
     docker: {
-      image: "buildslave_ol7",
+      image: "buildslave_ol8",
       mount_modules: true,
     },
   },
 
   local darwin = {
     capabilities+: ["darwin", "!darwin_sierra", "!darwin_mojave", "!darwin_catalina", "aarch64"],
-    packages+: {
-      maven: '==3.3.9',
+    downloads+: {
+      MAVEN_HOME: { name: 'maven', version: '3.9.10', platformspecific: false },
     },
+    setup+: [
+      ['set-export', 'PATH', '$MAVEN_HOME/bin:$PATH'],
+    ],
     environment+: {
       MACOSX_DEPLOYMENT_TARGET: '10.11',
     },

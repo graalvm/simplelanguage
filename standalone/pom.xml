@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
- Copyright (c) 2020, Oracle and/or its affiliates. All rights reserved.
+ Copyright (c) 2020, 2026, Oracle and/or its affiliates. All rights reserved.
  DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
 
  The Universal Permissive License (UPL), Version 1.0
@@ -110,6 +110,7 @@
                     <plugin>
                         <artifactId>exec-maven-plugin</artifactId>
                         <groupId>org.codehaus.mojo</groupId>
+                        <version>3.8.0</version>
                         <executions>
                             <execution>
                                 <id>make_native</id>

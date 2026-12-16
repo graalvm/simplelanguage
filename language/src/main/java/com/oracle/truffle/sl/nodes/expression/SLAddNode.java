@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2012, 2024, Oracle and/or its affiliates. All rights reserved.
+ * Copyright (c) 2012, 2026, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
  *
  * The Universal Permissive License (UPL), Version 1.0
@@ -42,13 +42,20 @@ package com.oracle.truffle.sl.nodes.expression;
 
 import static com.oracle.truffle.api.CompilerDirectives.shouldNotReachHere;
 
+import java.math.BigInteger;
+
 import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
+import com.oracle.truffle.api.HostCompilerDirectives;
+import com.oracle.truffle.api.HostCompilerDirectives.InliningCutoff;
 import com.oracle.truffle.api.bytecode.OperationProxy;
 import com.oracle.truffle.api.dsl.Bind;
 import com.oracle.truffle.api.dsl.Cached;
 import com.oracle.truffle.api.dsl.Fallback;
+import com.oracle.truffle.api.dsl.GenerateInline;
+import com.oracle.truffle.api.dsl.GenerateUncached;
 import com.oracle.truffle.api.dsl.ImplicitCast;
 import com.oracle.truffle.api.dsl.Specialization;
+import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.CachedLibrary;
@@ -109,34 +116,30 @@ public abstract class SLAddNode extends SLBinaryNode {
      * both input values are {@code long} values but the primitive addition overflows.
      */
     @Specialization(replaces = "doLong")
-    @TruffleBoundary
     public static SLBigInteger doSLBigInteger(SLBigInteger left, SLBigInteger right) {
-        return new SLBigInteger(left.getValue().add(right.getValue()));
+        BigInteger castLeft = left.getValue();
+        BigInteger castRight = right.getValue();
+        BigInteger result = addBoundary(castLeft, castRight);
+        return new SLBigInteger(result);
     }
 
     /**
-     * This is the most general slow path of the arbitrary-precision arithmetic. In addition to what
-     * {@link #doSLBigInteger(SLBigInteger, SLBigInteger)} can handle, it also handles foreign
-     * objects that fit into {@link java.math.BigInteger}, e.g. host objects representing
-     * {@link java.math.BigInteger} instances or big integer representations from other languages.
-     * <p>
-     * This specialization is automatically selected by the Truffle DSL if both the left and the
-     * right operand {@link InteropLibrary#fitsInBigInteger(Object) fit} into
-     * {@link java.math.BigInteger}, but at least one of them cannot be coverted to
-     * {@link SLBigInteger} by {@link ImplicitCast implicit conversion}. Once this specialization
-     * has been selected, it replaces the {@link #doSLBigInteger(SLBigInteger, SLBigInteger)}
-     * specialization which is then never used again.
+     * We have to mark this method as boundary as {@link BigInteger#add(BigInteger)} does not
+     * support partial evaluation. Since this path might still be relatively common indicate
+     * allowInling=true to allow the Graal compiler to inline this method after partial evaluation
+     * using the inlining heuristics of the compiler.
      */
-    @Specialization(replaces = "doSLBigInteger", guards = {"leftLibrary.fitsInBigInteger(left)", "rightLibrary.fitsInBigInteger(right)"}, limit = "3")
-    @TruffleBoundary
-    public static SLBigInteger doInteropBigInteger(Object left, Object right,
-                    @CachedLibrary("left") InteropLibrary leftLibrary,
-                    @CachedLibrary("right") InteropLibrary rightLibrary) {
-        try {
-            return new SLBigInteger(leftLibrary.asBigInteger(left).add(rightLibrary.asBigInteger(right)));
-        } catch (UnsupportedMessageException e) {
-            throw shouldNotReachHere(e);
-        }
+    @TruffleBoundary(allowInlining = true)
+    private static BigInteger addBoundary(BigInteger castLeft, BigInteger castRight) {
+        return castLeft.add(castRight);
+    }
+
+    /**
+     * Guard for TruffleString concatenation: returns true if either the left or the right operand
+     * is a {@link TruffleString}.
+     */
+    public static boolean isString(Object a, Object b) {
+        return a instanceof TruffleString || b instanceof TruffleString;
     }
 
     /**
@@ -148,25 +151,78 @@ public abstract class SLAddNode extends SLBinaryNode {
      * function is defined in {@link #isString this class}, but could also be in any superclass.
      */
     @Specialization(guards = "isString(left, right)")
-    @TruffleBoundary
-    public static TruffleString doString(Object left, Object right,
+    @HostCompilerDirectives.InliningCutoff
+    public static TruffleString doString(VirtualFrame frame, Object left, Object right,
                     @Bind Node node,
+                    @Bind("$bytecodeIndex") int bytecodeIndex,
                     @Cached SLToTruffleStringNode toTruffleStringNodeLeft,
                     @Cached SLToTruffleStringNode toTruffleStringNodeRight,
                     @Cached TruffleString.ConcatNode concatNode) {
-        return concatNode.execute(toTruffleStringNodeLeft.execute(node, left), toTruffleStringNodeRight.execute(node, right), SLLanguage.STRING_ENCODING, true);
+        return concatNode.execute(toTruffleStringNodeLeft.execute(frame, node, bytecodeIndex, left), toTruffleStringNodeRight.execute(frame, node, bytecodeIndex, right), SLLanguage.STRING_ENCODING,
+                        true);
     }
 
     /**
-     * Guard for TruffleString concatenation: returns true if either the left or the right operand
-     * is a {@link TruffleString}.
+     * It is good practice to group cases that are uncommon into separate fallback node. We mark
+     * them using {@link InliningCutoff} in order to indicate that this path must not be as heavily
+     * optimized as other paths.
      */
-    public static boolean isString(Object a, Object b) {
-        return a instanceof TruffleString || b instanceof TruffleString;
+    @Fallback
+    @HostCompilerDirectives.InliningCutoff
+    public static Object doFallback(Object left, Object right,
+                    @Cached SlowPathNode fallback,
+                    @Bind Node node,
+                    @Bind("$bytecodeIndex") int bytecodeIndex) {
+        return fallback.execute(node, bytecodeIndex, left, right);
     }
 
-    @Fallback
-    public static Object typeError(Object left, Object right, @Bind Node node) {
-        throw SLException.typeError(node, "+", left, right);
+    /**
+     * Using a helper node like this triggers a warning for node object inlining. We disable node
+     * object inlining here explicitly to document that we don't want inlining for this node. Node
+     * object inlining should only be used for nodes that are important for memory footprint. As the
+     * name suggests this node is a slow-path node, so should only have little relevance for memory
+     * footprint.
+     */
+    @GenerateInline(false)
+    @GenerateUncached
+    public abstract static class SlowPathNode extends Node {
+
+        abstract Object execute(Node node, int bytecodeIndex, Object left, Object right);
+
+        /**
+         * This is the most general slow path of the arbitrary-precision arithmetic. In addition to
+         * what {@link #doSLBigInteger(SLBigInteger, SLBigInteger)} can handle, it also handles
+         * foreign objects that fit into {@link java.math.BigInteger}, e.g. host objects
+         * representing {@link java.math.BigInteger} instances or big integer representations from
+         * other languages.
+         * <p>
+         * This specialization is automatically selected by the Truffle DSL if both the left and the
+         * right operand {@link InteropLibrary#fitsInBigInteger(Object) fit} into
+         * {@link java.math.BigInteger}, but at least one of them cannot be coverted to
+         * {@link SLBigInteger} by {@link ImplicitCast implicit conversion}. Once this
+         * specialization has been selected, it replaces the
+         * {@link #doSLBigInteger(SLBigInteger, SLBigInteger)} specialization which is then never
+         * used again.
+         */
+        @Specialization(guards = {"leftLibrary.fitsInBigInteger(left)", "rightLibrary.fitsInBigInteger(right)"}, limit = "3")
+        @SuppressWarnings("unused")
+        static SLBigInteger doInteropBigInteger(Node node, int bytecodeIndex, Object left, Object right,
+                        @CachedLibrary("left") InteropLibrary leftLibrary,
+                        @CachedLibrary("right") InteropLibrary rightLibrary) {
+            try {
+                BigInteger castLeft = leftLibrary.asBigInteger(left);
+                BigInteger castRight = rightLibrary.asBigInteger(right);
+                BigInteger result = addBoundary(castLeft, castRight);
+                return new SLBigInteger(result);
+            } catch (UnsupportedMessageException e) {
+                throw shouldNotReachHere(e);
+            }
+        }
+
+        @Fallback
+        static Object typeError(Node node, int bytecodeIndex, Object left, Object right) {
+            throw SLException.typeError(node, bytecodeIndex, "+", left, right);
+        }
     }
+
 }
