@@ -44,16 +44,10 @@
     },
   },
 
-  local fixDarwinJavaHome = {
-    environment+: {
-      JAVA_HOME: '$JAVA_HOME/Contents/Home'
-    },
-  },
-
   builds: [
     graalvmBuild + linux + graalvm + { name: 'linux-graalvm' },
 
-    graalvmBuild + darwin + fixDarwinJavaHome + graalvm + { name: 'darwin-graalvm' },
+    graalvmBuild + darwin + graalvm + { name: 'darwin-graalvm' },
 
     # Blocked by the sl script being unable to find maven repo
   ],
